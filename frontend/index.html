@@ -2,26 +2,54 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Assistente 5 IAs</title>
+<title>Assistente 5 IAs — ATLAS · NOVA · LOGOS · GÊNESE · VERITAS</title>
 <link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css">
+<meta name="theme-color" content="#0b1220">
 </head>
 <body>
-<header><h1>🧠 Assistente 5 IAs</h1><p>ATLAS · NOVA · LOGOS · GÊNESE · VERITAS — debatem até o consenso</p>
-<span id="statusDemo" class="pill"></span></header>
+<header class="topo">
+  <div class="topo-inner">
+    <div class="marca">
+      <div class="logo">🧠</div>
+      <div>
+        <h1>Assistente <span>5 IAs</span></h1>
+        <p class="sub">ATLAS · NOVA · LOGOS · GÊNESE · VERITAS — debatem até o consenso</p>
+      </div>
+    </div>
+    <span id="statusDemo" class="pill">…</span>
+  </div>
+  <div class="conselho" id="conselho">
+    <div class="ia-chip" style="--cor:#38bdf8"><span class="avatar">AT</span><div><b>ATLAS</b><small>História · Geografia</small></div></div>
+    <div class="ia-chip" style="--cor:#a78bfa"><span class="avatar">NO</span><div><b>NOVA</b><small>Ciência · Física</small></div></div>
+    <div class="ia-chip" style="--cor:#34d399"><span class="avatar">LO</span><div><b>LOGOS</b><small>Matemática · Lógica</small></div></div>
+    <div class="ia-chip" style="--cor:#f59e0b"><span class="avatar">GÊ</span><div><b>GÊNESE</b><small>Criatividade · Projetos</small></div></div>
+    <div class="ia-chip" style="--cor:#f472b6"><span class="avatar">VE</span><div><b>VERITAS</b><small>Crítica · Verificação</small></div></div>
+  </div>
+</header>
 
-<section id="telaSenha" class="card">
-  <h2>🔐 Acesso</h2>
+<div class="wrap">
+<section id="telaSenha" class="card auth">
+  <div class="auth-ico">🔐</div>
+  <h2>Acesso protegido</h2>
   <p id="txtSenha">Crie sua senha de acesso (8+ caracteres, com letra e número). Guarde-a: só você a conhece.</p>
   <input id="inpSenha" type="password" placeholder="Senha de acesso" autocomplete="new-password">
-  <button id="btnSenha">Criar / Entrar</button>
-  <p class="muted">Sem conta, sem e-mail. A senha fica só no seu servidor.</p>
+  <button id="btnSenha" class="btn-primary">Criar / Entrar</button>
+  <p class="muted">Sem conta, sem e-mail. A senha fica só no seu servidor. Máximo de 10 usuários — o 11º apaga tudo.</p>
 </section>
 
-<section id="telaNome" class="card hidden">
-  <h2>👤 Seu nome</h2>
+<section id="telaPerfil" class="card auth hidden">
+  <div class="auth-ico">👤</div>
+  <h2>Escolha seu perfil</h2>
+  <p class="muted">Cada pessoa tem seu próprio perfil, com conversas e memória separadas.</p>
+  <div id="listaPerfisLogin" class="perfis-login"></div>
+</section>
+
+<section id="telaNome" class="card auth hidden">
+  <div class="auth-ico">👤</div>
+  <h2>Seu nome</h2>
   <p>O primeiro perfil é o <b>dono</b>. Perfis novos ficam pendentes até o dono aprovar.</p>
   <input id="inpNome" placeholder="Seu nome (ex: WOLF)" maxlength="40">
-  <button id="btnNome">Criar meu perfil</button>
+  <button id="btnNome" class="btn-primary">Criar meu perfil</button>
 </section>
 
 <main id="app" class="hidden">
@@ -36,13 +64,41 @@
   </nav>
 
   <section id="aba-chat" class="aba">
-    <div class="row"><select id="selArea"></select>
-    <label><input type="checkbox" id="chkRapido"> Modo rápido (1 IA)</label></div>
-    <div id="chat"></div>
-    <details id="debateBox"><summary>🔍 Ver o debate das 5</summary><pre id="debate"></pre></details>
-    <div class="row"><input id="inpPergunta" placeholder="Pergunte qualquer coisa..." autocomplete="off">
-    <button id="btnPerguntar">Perguntar</button></div>
-    <details><summary>📄 Analisar um PDF</summary>
+    <div class="chat-tools">
+      <select id="selArea" aria-label="Área do conhecimento"></select>
+      <div class="modos" role="group" aria-label="Modo de resposta">
+        <button class="mode-btn on" data-modo="consenso" title="As 5 debatem e só liberam a resposta com acordo">🤝 Consenso</button>
+        <button class="mode-btn" data-modo="rapido" title="Só 1 IA responde, mais rápido">⚡ Rápido</button>
+        <button class="mode-btn" data-modo="direto" title="Resposta direta da ATLAS, sem debate">➡️ Direto</button>
+      </div>
+      <label class="hidden"><input type="checkbox" id="chkRapido"> Modo rápido (1 IA)</label>
+    </div>
+
+    <div id="statusIAs" class="status-ias hidden"></div>
+
+    <div id="chat" class="chat">
+      <div class="msg ia boas-vindas">
+        <div class="msg-head"><span class="avatar mini" style="--cor:#38bdf8">AT</span><span class="avatar mini" style="--cor:#a78bfa">NO</span><span class="avatar mini" style="--cor:#34d399">LO</span><span class="avatar mini" style="--cor:#f59e0b">GÊ</span><span class="avatar mini" style="--cor:#f472b6">VE</span><b>Conselho das 5</b></div>
+        <p>Olá! Pergunte qualquer coisa. As 5 IAs debatem entre si e só liberam a melhor resposta quando chegam a um acordo.</p>
+      </div>
+    </div>
+
+    <div class="sugestoes">
+      <button data-q="Explique a história do inox e por que ele não enferruja">O que é inox?</button>
+      <button data-q="Monte um plano de preços para um letreiro em inox: custos, margem e lucro">Precificar letreiro</button>
+      <button data-q="Crie um roteiro de vídeo de 1 minuto para vender um número 4 em inox com pintura automotiva">Roteiro de vídeo</button>
+    </div>
+
+    <details id="debateBox" class="debate-box"><summary>🔍 Ver o debate das 5</summary><div id="debate" class="debate"></div></details>
+
+    <div class="composer">
+      <button id="btnMic" class="mic" title="Falar (voz)">🎙️</button>
+      <input id="inpPergunta" placeholder="Pergunte qualquer coisa..." autocomplete="off">
+      <button id="btnPerguntar" class="btn-primary">Perguntar</button>
+    </div>
+    <button id="btnMostrarTudo" class="link-btn hidden">Mostrar tudo agora ⏩</button>
+
+    <details class="pdf-box"><summary>📄 Analisar um PDF</summary>
       <p class="muted">Envie um PDF com texto (até 10 MB). As 5 leem o conteúdo e respondem sobre ele.</p>
       <div class="row"><input id="inpPdf" type="file" accept="application/pdf">
       <input id="inpPdfPergunta" placeholder="Pergunta sobre o PDF (opcional)">
@@ -54,60 +110,88 @@
 
   <section id="aba-midia" class="aba hidden">
     <h2>🎬 Imagem e vídeo — prompt sequencial</h2>
-    <p>GÊNESE cria o prompt → VERITAS revisa → você usa no gerador de imagem/vídeo.</p>
-    <input id="inpTema" placeholder="Tema: ex: número 4 em inox, pintura automotiva">
-    <label>Duração do vídeo (min, até 5): <input id="inpDur" type="number" min="1" max="5" value="1" style="width:70px"></label>
-    <button id="btnMidia">Criar prompt e roteiro</button>
-    <button id="btnVideo">🎥 Gerar vídeo MP4 real</button>
+    <p class="lead">GÊNESE cria o prompt → VERITAS revisa → você usa no gerador de imagem/vídeo.</p>
+    <div class="midia-grid">
+      <div class="card-soft">
+        <label class="lbl">Tema</label>
+        <input id="inpTema" placeholder="Tema: ex: número 4 em inox, pintura automotiva">
+        <label class="lbl">Duração do vídeo (min, até 5)</label>
+        <input id="inpDur" type="number" min="1" max="5" value="1">
+        <div class="row">
+          <button id="btnMidia">✨ Criar prompt e roteiro</button>
+          <button id="btnVideo" class="btn-primary">🎥 Gerar vídeo MP4 real</button>
+        </div>
+      </div>
+      <div class="card-soft">
+        <h3>Como funciona</h3>
+        <ol class="passos">
+          <li><b>GÊNESE</b> escreve o prompt detalhado.</li>
+          <li><b>VERITAS</b> revisa e corrige exageros.</li>
+          <li>O vídeo sai em MP4, com as cenas do roteiro.</li>
+        </ol>
+      </div>
+    </div>
     <pre id="outMidia"></pre>
     <div id="outVideo"></div>
   </section>
 
   <section id="aba-projetos" class="aba hidden">
-    <h2>🧊 Projetos 2D / 3D (básico)</h2>
-    <p>Desenhe o plano 2D no quadro e gire o cubo 3D arrastando.</p>
-    <canvas id="cv2d" width="340" height="200"></canvas>
-    <button id="btnLimpar2d">Limpar 2D</button>
-    <div id="cubo"><div class="face f1">FRENTE</div><div class="face f2">LADO</div><div class="face f3">TOPO</div></div>
-    <p class="muted">Arraste o cubo para girar. Projetos salvos ficam em Memória/Projetos (via API).</p>
+    <h2>🧊 Projetos 2D / 3D</h2>
+    <p class="lead">Desenhe o plano 2D no quadro e gire o cubo 3D arrastando.</p>
+    <div class="projetos-grid">
+      <div class="card-soft">
+        <h3>✏️ Plano 2D</h3>
+        <canvas id="cv2d" width="340" height="200"></canvas>
+        <button id="btnLimpar2d">Limpar 2D</button>
+      </div>
+      <div class="card-soft">
+        <h3>🧊 Visor 3D</h3>
+        <div id="cubo"><div class="face f1">FRENTE</div><div class="face f2">LADO</div><div class="face f3">TOPO</div></div>
+        <p class="muted">Arraste o cubo para girar. Projetos salvos ficam em Memória/Projetos (via API).</p>
+      </div>
+    </div>
   </section>
 
   <section id="aba-livros" class="aba hidden">
     <h2>📚 Livros grátis</h2>
     <p class="muted">Busca na Open Library, com Project Gutenberg como reserva.</p>
-    <div class="row"><input id="inpLivro" placeholder="Buscar livro..."><button id="btnLivro">Buscar</button></div>
+    <div class="row"><input id="inpLivro" placeholder="Buscar livro..."><button id="btnLivro" class="btn-primary">Buscar</button></div>
     <p id="fonteLivros" class="muted"></p>
-    <ul id="listaLivros"></ul>
+    <ul id="listaLivros" class="lista-cards"></ul>
   </section>
 
   <section id="aba-negocios" class="aba hidden">
     <h2>🏭 Domingues Inox — clientes e orçamentos</h2>
-    <div class="row"><input id="inpCliente" placeholder="Nome do cliente"><input id="inpValor" placeholder="Valor (R$)"><button id="btnCliente">Adicionar cliente</button></div>
-    <div class="row"><input id="inpOrc" placeholder="Orçamento: ex: Número 4 inox — R$ 350"><button id="btnOrc">Adicionar orçamento</button></div>
-    <ul id="listaNegocios"></ul>
+    <div class="card-soft">
+      <div class="row"><input id="inpCliente" placeholder="Nome do cliente"><input id="inpValor" placeholder="Valor (R$)"><button id="btnCliente">Adicionar cliente</button></div>
+      <div class="row"><input id="inpOrc" placeholder="Orçamento: ex: Número 4 inox — R$ 350"><button id="btnOrc">Adicionar orçamento</button></div>
+    </div>
+    <ul id="listaNegocios" class="lista-cards"></ul>
     <p class="muted">Sem preço, telefone ou dado comercial inventado — só o que você cadastrar.</p>
   </section>
 
   <section id="aba-agenda" class="aba hidden">
     <h2>🗓️ Agenda e tarefas</h2>
-    <div class="row"><input id="inpTarefa" placeholder="Nova tarefa..."><button id="btnTarefa">Adicionar</button></div>
-    <ul id="listaTarefas"></ul>
+    <div class="row"><input id="inpTarefa" placeholder="Nova tarefa..."><button id="btnTarefa" class="btn-primary">Adicionar</button></div>
+    <ul id="listaTarefas" class="lista-cards"></ul>
   </section>
 
   <section id="aba-memoria" class="aba hidden">
     <h2>🧠 Memória e aprendizado contínuo</h2>
-    <p>O que as 5 aprenderam com você fica aqui. Você pode ver e apagar.</p>
-    <div class="row"><input id="inpLicao" placeholder="Ensinar algo: ex: prefiro texto cinza nos vídeos"><button id="btnLicao">Salvar lição</button></div>
+    <p class="lead">O que as 5 aprenderam com você fica aqui. Você pode ver e apagar.</p>
+    <div class="row"><input id="inpLicao" placeholder="Ensinar algo: ex: prefiro texto cinza nos vídeos"><button id="btnLicao" class="btn-primary">Salvar lição</button></div>
     <h3>💾 Backup dos dados</h3>
     <p class="muted">O plano grátis do Render pode apagar o disco. Exporte o backup com frequência e guarde o arquivo.</p>
     <div class="row"><button id="btnBackup">⬇️ Exportar backup (JSON)</button>
     <input id="inpBackup" type="file" accept="application/json">
     <button id="btnRestore">⬆️ Restaurar backup</button></div>
     <p id="msgBackup" class="muted"></p>
-    <h3>Perfis (<span id="contPerfis"></span>/10)</h3><ul id="listaPerfis"></ul>
-    <h3>Histórico</h3><ul id="listaMemoria"></ul>
-    <h3>Registro de acessos</h3><ul id="listaAcessos"></ul>
+    <h3>Perfis (<span id="contPerfis"></span>/10)</h3><ul id="listaPerfis" class="lista-cards"></ul>
+    <h3>Histórico</h3><ul id="listaMemoria" class="lista-cards"></ul>
+    <h3>Registro de acessos</h3><ul id="listaAcessos" class="lista-cards"></ul>
   </section>
 </main>
+</div>
+<footer class="rodape">Assistente 5 IAs · só você e quem você aprovar · sessão de 7 dias</footer>
 <script src="app.js"></script>
 </body></html>
