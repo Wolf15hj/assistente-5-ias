@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
-MAX_RODADAS = 1
+MAX_RODADAS = 3
 VOTOS_PARA_ACORDO = 3
 
 @dataclass
@@ -23,11 +23,14 @@ CINCO = [
     IA("VERITAS","mistralai/mistral-small-3.1-24b-instruct:free", "Crítica, verificação e checagem de erros", "critica"),
 ]
 COORDENADORA = CINCO[0]
+# Modo rápido: modelo pequeno e rápido (não o ATLAS 70B, que é lento).
+MODELO_RAPIDO = "google/gemma-3-4b-it:free"
+IA_RAPIDA = IA("RÁPIDA", MODELO_RAPIDO, "Resposta rápida e direta", "geral")
 AREAS = ["filosofia","sociologia","engenharia","medicina","medicina da floresta",
          "arquitetura","direito","economia","projetos","historia","geografia",
          "ciencia","fisica","matematica","espiritualidade","teorias alternativas"]
 
-def _chamar(ia, mensagens, api_key, temperatura=0.4, timeout=30):
+def _chamar(ia, mensagens, api_key, temperatura=0.4, timeout=60):
     corpo = json.dumps({"model": ia.modelo, "messages": mensagens,
                         "temperature": temperatura, "max_tokens": 700}).encode()
     req = urllib.request.Request(API_URL, data=corpo, method="POST", headers={
@@ -112,7 +115,7 @@ def perguntar(pergunta, api_key="", rapido=False, demo=False, area=""):
     debate = []
     if rapido:
         if demo: return {"resposta_final": _demo_resp(CINCO[0], pergunta), "acordo": True, "placar": {}, "rodadas": 1, "debate": []}
-        txt = _chamar(CINCO[0], [{"role":"user","content":pergunta}], api_key)
+        txt = _chamar(IA_RAPIDA, [{"role":"user","content":pergunta}], api_key, timeout=20)
         return {"resposta_final": txt, "acordo": True, "placar": {}, "rodadas": 1, "debate": []}
     respostas, placar = {}, {}
     for rodada in range(1, MAX_RODADAS + 1):

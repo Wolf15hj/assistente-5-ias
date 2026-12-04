@@ -14,7 +14,7 @@ API:    POST /api/chat, /api/media, /api/video, /api/pdf, /api/books,
 Chave:  OPENROUTER_API_KEY (grátis em openrouter.ai/keys). Sem chave -> demo.
 """
 from __future__ import annotations
-import base64, json, os, sys, time, urllib.request, urllib.parse
+import base64, json, os, random, sys, threading, time, urllib.request, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -25,6 +25,33 @@ ROOT = Path(__file__).resolve().parent.parent
 FRONT = ROOT / "frontend"
 PORT = int(os.environ.get("PORT", "8000"))
 MAX_USUARIOS = 10
+
+# Jobs do chat assíncrono (consenso das 5 IAs): o debate completo é lento
+# demais para o proxy do Render, então roda em thread e o frontend consulta
+# o resultado. Só em memória; no máximo os 20 jobs mais recentes.
+JOBS = {}
+JOBS_LOCK = threading.Lock()
+
+def _registrar_job(job_id, entrada):
+    with JOBS_LOCK:
+        JOBS[job_id] = entrada
+        while len(JOBS) > 20:
+            JOBS.pop(next(iter(JOBS)))
+
+def _executar_job_consenso(job_id, pergunta, key, area, profile_id):
+    """Roda o debate completo em segundo plano e guarda o resultado."""
+    try:
+        res = council.perguntar(pergunta, key, rapido=False, demo=not bool(key), area=area)
+        mem = store.load("memories", [])
+        mem.append({"quando": time.strftime("%Y-%m-%d %H:%M"), "pergunta": pergunta,
+                    "resposta": res["resposta_final"], "acordo": res["acordo"], "perfil": profile_id})
+        store.save("memories", mem[-200:])
+        with JOBS_LOCK:
+            JOBS[job_id] = {"status": "pronto", **res}
+    except Exception:
+        with JOBS_LOCK:
+            JOBS[job_id] = {"status": "erro",
+                            "erro": "As 5 IAs demoraram demais — tente o modo rápido ou pergunte de novo."}
 
 def _json(handler, obj, status=200):
     data = json.dumps(obj, ensure_ascii=False).encode()
@@ -78,6 +105,13 @@ class H(BaseHTTPRequestHandler):
             # demais GETs exigem token
             t = _auth(self)
             if not t: return _json(self, {"erro": "App bloqueado: digite a senha de acesso para continuar."}, 401)
+            if p.path.startswith("/api/chat/"):
+                job_id = p.path.split("/")[-1]
+                with JOBS_LOCK:
+                    job = JOBS.get(job_id)
+                if not job:
+                    return _json(self, {"erro": "Pergunta não encontrada (job expirado). Pergunte de novo."}, 404)
+                return _json(self, job)
             if p.path == "/api/backup":
                 return _json(self, {"backup": store.todas_colecoes(), "quando": time.strftime("%Y-%m-%d %H:%M")})
             mapa = {"memory": "memories", "lessons": "lessons", "clients": "clients",
@@ -167,17 +201,37 @@ class H(BaseHTTPRequestHandler):
             return _json(self, {"ok": True, "perfis": perfis})
         if p == "/api/chat":
             key = os.environ.get("OPENROUTER_API_KEY", "")
+            pergunta = body.get("pergunta", "")
+            if not bool(body.get("rapido")):
+                # Consenso das 5 IAs: debate completo em segundo plano (assíncrono).
+                # Responder na hora evita o timeout 502 do proxy do Render.
+                job_id = f"job-{int(time.time() * 1000)}-{random.randint(0, 9999)}"
+                _registrar_job(job_id, {"status": "pensando"})
+                threading.Thread(target=_executar_job_consenso,
+                                 args=(job_id, pergunta, key, body.get("area", ""), t["profile_id"]),
+                                 daemon=True).start()
+                return _json(self, {"job_id": job_id, "status": "pensando"})
+            # Modo rápido/direto: 1 IA, síncrono como antes.
             try:
-                res = council.perguntar(body.get("pergunta", ""), key,
-                                        rapido=bool(body.get("rapido")), demo=not bool(key),
+                res = council.perguntar(pergunta, key, rapido=True, demo=not bool(key),
                                         area=body.get("area", ""))
             except Exception:
-                return _json(self, {"erro": "As 5 IAs demoraram demais — tente o modo rápido ou pergunte de novo."}, 504)
+                return _json(self, {"erro": "A IA rápida demorou demais — pergunte de novo."}, 504)
             mem = store.load("memories", [])
-            mem.append({"quando": time.strftime("%Y-%m-%d %H:%M"), "pergunta": body.get("pergunta", ""),
+            mem.append({"quando": time.strftime("%Y-%m-%d %H:%M"), "pergunta": pergunta,
                         "resposta": res["resposta_final"], "acordo": res["acordo"], "perfil": t["profile_id"]})
             store.save("memories", mem[-200:])
             return _json(self, res)
+        if p == "/api/image":
+            # Imagem de verdade, grátis, via Pollinations (sem chave de API).
+            prompt = str(body.get("prompt", "") or "").strip()
+            if not prompt:
+                return _json(self, {"erro": "Digite um prompt para gerar a imagem."}, 400)
+            prompt = prompt[:500]
+            seed = random.randint(0, 999999)
+            url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(prompt)
+                   + f"?width=1024&height=1024&nologo=true&seed={seed}")
+            return _json(self, {"image_url": url})
         if p == "/api/media":
             key = os.environ.get("OPENROUTER_API_KEY", "")
             return _json(self, council.prompt_midias(body.get("tema", ""), key, demo=not bool(key),
