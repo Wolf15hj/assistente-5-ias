@@ -1,0 +1,5 @@
+# Dependências do backend (instaladas com: pip install -r requirements.txt)
+# pypdf  -> extração de texto de PDF (com fallback em biblioteca padrão se falhar)
+# Pillow -> geração dos slides do vídeo real (MP4 via ffmpeg)
+pypdf>=5
+Pillow>=10

@@ -1,0 +1,17 @@
+# Deploy no Render (plano gratuito) — Blueprint.
+# Como usar: conecte este repositório no Render (New + → Blueprint) ou
+# crie um Web Service e o Render detecta este arquivo sozinho.
+# O Render define a variável PORT automaticamente — NÃO fixar PORT aqui.
+services:
+  - type: web
+    name: assistente-5-ias
+    env: python
+    plan: free
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "python -m backend.app"
+    healthCheckPath: /api/status
+    envVars:
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: PYTHONUNBUFFERED
+        value: "1"
