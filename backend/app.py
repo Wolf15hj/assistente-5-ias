@@ -11,7 +11,9 @@ API:    POST /api/chat, /api/media, /api/video, /api/pdf, /api/books,
         /api/setup-password, /api/unlock, /api/profiles, /api/approve,
         /api/memory, /api/lessons, /api/clients, /api/quotes, /api/tasks,
         /api/backup, /api/restore, /api/status
-Chave:  OPENROUTER_API_KEY (grátis em openrouter.ai/keys). Sem chave -> demo.
+Chave:  OPENROUTER_API_KEY (grátis em openrouter.ai/keys) e GROQ_API_KEY
+        (grátis em console.groq.com — provedor rápido, tentado primeiro).
+        Sem nenhuma chave -> demo.
 """
 from __future__ import annotations
 import base64, json, os, random, sys, threading, time, urllib.request, urllib.parse
@@ -38,10 +40,15 @@ def _registrar_job(job_id, entrada):
         while len(JOBS) > 20:
             JOBS.pop(next(iter(JOBS)))
 
-def _executar_job_consenso(job_id, pergunta, key, area, profile_id):
+def _chaves():
+    """Chaves dos provedores de IA (lidas do ambiente a cada chamada)."""
+    return os.environ.get("OPENROUTER_API_KEY", ""), os.environ.get("GROQ_API_KEY", "")
+
+def _executar_job_consenso(job_id, pergunta, key, area, profile_id, groq_key=""):
     """Roda o debate completo em segundo plano e guarda o resultado."""
     try:
-        res = council.perguntar(pergunta, key, rapido=False, demo=not bool(key), area=area)
+        res = council.perguntar(pergunta, key, rapido=False, demo=not bool(key or groq_key),
+                                area=area, groq_key=groq_key)
         mem = store.load("memories", [])
         mem.append({"quando": time.strftime("%Y-%m-%d %H:%M"), "pergunta": pergunta,
                     "resposta": res["resposta_final"], "acordo": res["acordo"], "perfil": profile_id})
@@ -95,8 +102,11 @@ class H(BaseHTTPRequestHandler):
         if p.path.startswith("/api/"):
             if p.path == "/api/status":
                 s = store.load("settings", {})
+                key_or, key_groq = _chaves()
                 return _json(self, {"tem_senha": bool(s.get("salt")), "perfis": len(_perfis()),
-                                    "max_usuarios": MAX_USUARIOS, "demo": not bool(os.environ.get("OPENROUTER_API_KEY")),
+                                    "max_usuarios": MAX_USUARIOS,
+                                    "demo": not bool(key_or or key_groq),
+                                    "groq": bool(key_groq),
                                     "areas": council.AREAS})
             if p.path == "/api/books":
                 q = urllib.parse.parse_qs(p.query).get("q", [""])[0]
@@ -200,7 +210,7 @@ class H(BaseHTTPRequestHandler):
             store.save("profiles", perfis)
             return _json(self, {"ok": True, "perfis": perfis})
         if p == "/api/chat":
-            key = os.environ.get("OPENROUTER_API_KEY", "")
+            key, groq_key = _chaves()
             pergunta = body.get("pergunta", "")
             if not bool(body.get("rapido")):
                 # Consenso das 5 IAs: debate completo em segundo plano (assíncrono).
@@ -208,13 +218,13 @@ class H(BaseHTTPRequestHandler):
                 job_id = f"job-{int(time.time() * 1000)}-{random.randint(0, 9999)}"
                 _registrar_job(job_id, {"status": "pensando"})
                 threading.Thread(target=_executar_job_consenso,
-                                 args=(job_id, pergunta, key, body.get("area", ""), t["profile_id"]),
+                                 args=(job_id, pergunta, key, body.get("area", ""), t["profile_id"], groq_key),
                                  daemon=True).start()
                 return _json(self, {"job_id": job_id, "status": "pensando"})
             # Modo rápido/direto: 1 IA, síncrono como antes.
             try:
-                res = council.perguntar(pergunta, key, rapido=True, demo=not bool(key),
-                                        area=body.get("area", ""))
+                res = council.perguntar(pergunta, key, rapido=True, demo=not bool(key or groq_key),
+                                        area=body.get("area", ""), groq_key=groq_key)
             except Exception:
                 return _json(self, {"erro": "A IA rápida demorou demais — pergunte de novo."}, 504)
             mem = store.load("memories", [])
@@ -233,14 +243,14 @@ class H(BaseHTTPRequestHandler):
                    + f"?width=1024&height=1024&nologo=true&seed={seed}")
             return _json(self, {"image_url": url})
         if p == "/api/media":
-            key = os.environ.get("OPENROUTER_API_KEY", "")
-            return _json(self, council.prompt_midias(body.get("tema", ""), key, demo=not bool(key),
-                                                     duracao_min=int(body.get("duracao_min", 1) or 1)))
+            key, groq_key = _chaves()
+            return _json(self, council.prompt_midias(body.get("tema", ""), key, demo=not bool(key or groq_key),
+                                                     duracao_min=int(body.get("duracao_min", 1) or 1), groq_key=groq_key))
         if p == "/api/video":
             # Vídeo REAL (MP4): roteiro das 5 -> slides -> ffmpeg. Sem ffmpeg, só roteiro.
-            key = os.environ.get("OPENROUTER_API_KEY", "")
-            roteiro = council.prompt_midias(body.get("tema", ""), key, demo=not bool(key),
-                                            duracao_min=int(body.get("duracao_min", 1) or 1))
+            key, groq_key = _chaves()
+            roteiro = council.prompt_midias(body.get("tema", ""), key, demo=not bool(key or groq_key),
+                                            duracao_min=int(body.get("duracao_min", 1) or 1), groq_key=groq_key)
             try:
                 nome_arq, duracao = video.gerar_video(roteiro["roteiro_video"], body.get("tema", ""), int(body.get("duracao_min", 1) or 1))
                 roteiro["video_url"] = "/videos/" + nome_arq
@@ -271,9 +281,9 @@ class H(BaseHTTPRequestHandler):
             if not texto.strip():
                 return _json(self, {"erro": aviso or "Não consegui extrair texto deste PDF."}, 400)
             pergunta = (body.get("pergunta") or "Resuma este documento e liste os pontos principais.").strip()
-            key = os.environ.get("OPENROUTER_API_KEY", "")
+            key, groq_key = _chaves()
             contexto = f"Documento PDF (método {metodo}, {paginas or '?'} páginas):\n\n{texto}\n\nPergunta do usuário: {pergunta}"
-            res = council.perguntar(contexto, key, rapido=bool(body.get("rapido")), demo=not bool(key))
+            res = council.perguntar(contexto, key, rapido=bool(body.get("rapido")), demo=not bool(key or groq_key), groq_key=groq_key)
             mem = store.load("memories", [])
             mem.append({"quando": time.strftime("%Y-%m-%d %H:%M"), "pergunta": f"[PDF] {pergunta}",
                         "resposta": res["resposta_final"], "acordo": res["acordo"], "perfil": t["profile_id"]})
@@ -305,5 +315,5 @@ class H(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     print(f"Assistente 5 IAs — standalone em http://localhost:{PORT}")
-    print("Sem OPENROUTER_API_KEY, o chat roda em modo DEMO (simulado).")
+    print("Sem OPENROUTER_API_KEY nem GROQ_API_KEY, o chat roda em modo DEMO (simulado).")
     ThreadingHTTPServer(("0.0.0.0", PORT), H).serve_forever()
