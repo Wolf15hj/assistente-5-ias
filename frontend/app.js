@@ -163,7 +163,29 @@ async function perguntar() {
     mostrarStatusIAs(fase);
   }, 4000);
   try {
-    const r = await api('/api/chat', { pergunta: q, area: $('selArea').value, rapido: modo !== 'consenso' });
+    if (modo === 'consenso') {
+      // Chat assíncrono: o debate completo das 5 IAs roda no servidor e o
+      // app consulta o resultado a cada 3 s (até ~5 min), sem o proxy cortar.
+      const job = await api('/api/chat', { pergunta: q, area: $('selArea').value, rapido: false });
+      el.querySelector('.corpo').innerHTML = 'As 5 IAs estão debatendo... <span class="digitando"><i></i><i></i><i></i></span>';
+      const inicio = Date.now();
+      let r = null;
+      while (Date.now() - inicio < 5 * 60 * 1000) {
+        await new Promise(res => setTimeout(res, 3000));
+        r = await api('/api/chat/' + job.job_id);
+        if (r.status === 'pronto') break;
+        if (r.status === 'erro') throw new Error(r.erro || 'Erro no debate das 5 IAs.');
+      }
+      if (!r || r.status !== 'pronto') throw new Error('As 5 IAs demoraram demais — tente o modo rápido ou pergunte de novo.');
+      clearInterval(etapas); esconderStatusIAs();
+      const texto = r.resposta_final + (r.acordo ? '\n\n✅ Acordo por maioria' : '\n\n⚠ Sem acordo total — coordenadora decidiu.');
+      digitarResposta(el, texto);
+      renderDebate(r);
+      $('debateBox').open = true;
+      carregarTudo();
+      return;
+    }
+    const r = await api('/api/chat', { pergunta: q, area: $('selArea').value, rapido: true });
     clearInterval(etapas); esconderStatusIAs();
     const texto = r.resposta_final + (r.acordo ? '\n\n✅ Acordo por maioria' : '\n\n⚠ Sem acordo total — coordenadora decidiu.');
     digitarResposta(el, texto);
@@ -195,7 +217,11 @@ $('btnMic').onclick = () => {
 // ---------- mídia ----------
 $('btnMidia').onclick = async () => {
   try { const r = await api('/api/media', { tema: $('inpTema').value, duracao_min: +$('inpDur').value || 1 });
-    $('outMidia').textContent = `PROMPT (GÊNESE):\n${r.prompt_imagem}\n\nREVISÃO (VERITAS):\n${r.revisao_veritas}\n\nROTEIRO (${r.roteiro_video.length} cenas):\n` + r.roteiro_video.map(c => `Cena ${c.cena} (${c.duracao_seg}s): ${c.texto}`).join('\n') + `\n\n${r.aviso}`; }
+    $('outMidia').textContent = `PROMPT (GÊNESE):\n${r.prompt_imagem}\n\nREVISÃO (VERITAS):\n${r.revisao_veritas}\n\nROTEIRO (${r.roteiro_video.length} cenas):\n` + r.roteiro_video.map(c => `Cena ${c.cena} (${c.duracao_seg}s): ${c.texto}`).join('\n') + `\n\n${r.aviso}`;
+    try {
+      const img = await api('/api/image', { prompt: r.prompt_imagem });
+      $('outMidia').innerHTML += `<br><br>🖼️ <b>Imagem gerada:</b><br><img src="${esc(img.image_url)}" alt="Imagem gerada" style="max-width:100%;border-radius:12px"><br><a href="${esc(img.image_url)}" download target="_blank">⬇️ Baixar imagem</a>`;
+    } catch (e) { $('outMidia').textContent += '\n\n⚠ Não consegui gerar a imagem: ' + e.message; } }
   catch (e) { alert(e.message); }
 };
 $('btnVideo').onclick = async () => {
