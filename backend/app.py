@@ -167,9 +167,12 @@ class H(BaseHTTPRequestHandler):
             return _json(self, {"ok": True, "perfis": perfis})
         if p == "/api/chat":
             key = os.environ.get("OPENROUTER_API_KEY", "")
-            res = council.perguntar(body.get("pergunta", ""), key,
-                                    rapido=bool(body.get("rapido")), demo=not bool(key),
-                                    area=body.get("area", ""))
+            try:
+                res = council.perguntar(body.get("pergunta", ""), key,
+                                        rapido=bool(body.get("rapido")), demo=not bool(key),
+                                        area=body.get("area", ""))
+            except Exception:
+                return _json(self, {"erro": "As 5 IAs demoraram demais — tente o modo rápido ou pergunte de novo."}, 504)
             mem = store.load("memories", [])
             mem.append({"quando": time.strftime("%Y-%m-%d %H:%M"), "pergunta": body.get("pergunta", ""),
                         "resposta": res["resposta_final"], "acordo": res["acordo"], "perfil": t["profile_id"]})

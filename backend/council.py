@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
-MAX_RODADAS = 3
+MAX_RODADAS = 1
 VOTOS_PARA_ACORDO = 3
 
 @dataclass
@@ -27,9 +27,9 @@ AREAS = ["filosofia","sociologia","engenharia","medicina","medicina da floresta"
          "arquitetura","direito","economia","projetos","historia","geografia",
          "ciencia","fisica","matematica","espiritualidade","teorias alternativas"]
 
-def _chamar(ia, mensagens, api_key, temperatura=0.4, timeout=90):
+def _chamar(ia, mensagens, api_key, temperatura=0.4, timeout=30):
     corpo = json.dumps({"model": ia.modelo, "messages": mensagens,
-                        "temperature": temperatura}).encode()
+                        "temperature": temperatura, "max_tokens": 700}).encode()
     req = urllib.request.Request(API_URL, data=corpo, method="POST", headers={
         "Authorization": f"Bearer {api_key}", "Content-Type": "application/json",
         "HTTP-Referer": "https://localhost/assistente-5-ias", "X-Title": "Assistente 5 IAs"})
