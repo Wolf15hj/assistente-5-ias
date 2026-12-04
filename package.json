@@ -1,0 +1,1 @@
+{"dependencies":{"@capacitor/android":"7.4.3","@capacitor/core":"7.4.3"},"description":"Assistente 5 IAs - app Android (Capacitor) que abre o site hospedado no Render","devDependencies":{"@capacitor/cli":"7.4.3"},"name":"assistente-5-ias","private":true,"scripts":{"build:apk":"cap sync android && cd android && ./gradlew assembleDebug","sync":"cap sync android"},"version":"1.0.0"}
