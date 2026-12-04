@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assistente 5 IAs</title>
+<link rel="manifest" href="manifest.json"><link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header><h1>🧠 Assistente 5 IAs</h1><p>ATLAS · NOVA · LOGOS · GÊNESE · VERITAS — debatem até o consenso</p>
+<span id="statusDemo" class="pill"></span></header>
+
+<section id="telaSenha" class="card">
+  <h2>🔐 Acesso</h2>
+  <p id="txtSenha">Crie sua senha de acesso (8+ caracteres, com letra e número). Guarde-a: só você a conhece.</p>
+  <input id="inpSenha" type="password" placeholder="Senha de acesso" autocomplete="new-password">
+  <button id="btnSenha">Criar / Entrar</button>
+  <p class="muted">Sem conta, sem e-mail. A senha fica só no seu servidor.</p>
+</section>
+
+<section id="telaNome" class="card hidden">
+  <h2>👤 Seu nome</h2>
+  <p>O primeiro perfil é o <b>dono</b>. Perfis novos ficam pendentes até o dono aprovar.</p>
+  <input id="inpNome" placeholder="Seu nome (ex: WOLF)" maxlength="40">
+  <button id="btnNome">Criar meu perfil</button>
+</section>
+
+<main id="app" class="hidden">
+  <nav id="abas">
+    <button data-aba="chat" class="on">💬 Chat</button>
+    <button data-aba="midia">🎬 Imagem/Vídeo</button>
+    <button data-aba="projetos">🧊 Projetos 2D/3D</button>
+    <button data-aba="livros">📚 Livros</button>
+    <button data-aba="negocios">🏭 Domingues Inox</button>
+    <button data-aba="agenda">🗓️ Agenda</button>
+    <button data-aba="memoria">🧠 Memória</button>
+  </nav>
+
+  <section id="aba-chat" class="aba">
+    <div class="row"><select id="selArea"></select>
+    <label><input type="checkbox" id="chkRapido"> Modo rápido (1 IA)</label></div>
+    <div id="chat"></div>
+    <details id="debateBox"><summary>🔍 Ver o debate das 5</summary><pre id="debate"></pre></details>
+    <div class="row"><input id="inpPergunta" placeholder="Pergunte qualquer coisa..." autocomplete="off">
+    <button id="btnPerguntar">Perguntar</button></div>
+    <details><summary>📄 Analisar um PDF</summary>
+      <p class="muted">Envie um PDF com texto (até 10 MB). As 5 leem o conteúdo e respondem sobre ele.</p>
+      <div class="row"><input id="inpPdf" type="file" accept="application/pdf">
+      <input id="inpPdfPergunta" placeholder="Pergunta sobre o PDF (opcional)">
+      <button id="btnPdf">Analisar PDF</button></div>
+      <pre id="outPdf"></pre>
+    </details>
+    <p class="muted">Medicina: informação apenas, não substitui um médico. Temas alternativos: VERITAS separa crença, fato e sem comprovação.</p>
+  </section>
+
+  <section id="aba-midia" class="aba hidden">
+    <h2>🎬 Imagem e vídeo — prompt sequencial</h2>
+    <p>GÊNESE cria o prompt → VERITAS revisa → você usa no gerador de imagem/vídeo.</p>
+    <input id="inpTema" placeholder="Tema: ex: número 4 em inox, pintura automotiva">
+    <label>Duração do vídeo (min, até 5): <input id="inpDur" type="number" min="1" max="5" value="1" style="width:70px"></label>
+    <button id="btnMidia">Criar prompt e roteiro</button>
+    <button id="btnVideo">🎥 Gerar vídeo MP4 real</button>
+    <pre id="outMidia"></pre>
+    <div id="outVideo"></div>
+  </section>
+
+  <section id="aba-projetos" class="aba hidden">
+    <h2>🧊 Projetos 2D / 3D (básico)</h2>
+    <p>Desenhe o plano 2D no quadro e gire o cubo 3D arrastando.</p>
+    <canvas id="cv2d" width="340" height="200"></canvas>
+    <button id="btnLimpar2d">Limpar 2D</button>
+    <div id="cubo"><div class="face f1">FRENTE</div><div class="face f2">LADO</div><div class="face f3">TOPO</div></div>
+    <p class="muted">Arraste o cubo para girar. Projetos salvos ficam em Memória/Projetos (via API).</p>
+  </section>
+
+  <section id="aba-livros" class="aba hidden">
+    <h2>📚 Livros grátis</h2>
+    <p class="muted">Busca na Open Library, com Project Gutenberg como reserva.</p>
+    <div class="row"><input id="inpLivro" placeholder="Buscar livro..."><button id="btnLivro">Buscar</button></div>
+    <p id="fonteLivros" class="muted"></p>
+    <ul id="listaLivros"></ul>
+  </section>
+
+  <section id="aba-negocios" class="aba hidden">
+    <h2>🏭 Domingues Inox — clientes e orçamentos</h2>
+    <div class="row"><input id="inpCliente" placeholder="Nome do cliente"><input id="inpValor" placeholder="Valor (R$)"><button id="btnCliente">Adicionar cliente</button></div>
+    <div class="row"><input id="inpOrc" placeholder="Orçamento: ex: Número 4 inox — R$ 350"><button id="btnOrc">Adicionar orçamento</button></div>
+    <ul id="listaNegocios"></ul>
+    <p class="muted">Sem preço, telefone ou dado comercial inventado — só o que você cadastrar.</p>
+  </section>
+
+  <section id="aba-agenda" class="aba hidden">
+    <h2>🗓️ Agenda e tarefas</h2>
+    <div class="row"><input id="inpTarefa" placeholder="Nova tarefa..."><button id="btnTarefa">Adicionar</button></div>
+    <ul id="listaTarefas"></ul>
+  </section>
+
+  <section id="aba-memoria" class="aba hidden">
+    <h2>🧠 Memória e aprendizado contínuo</h2>
+    <p>O que as 5 aprenderam com você fica aqui. Você pode ver e apagar.</p>
+    <div class="row"><input id="inpLicao" placeholder="Ensinar algo: ex: prefiro texto cinza nos vídeos"><button id="btnLicao">Salvar lição</button></div>
+    <h3>💾 Backup dos dados</h3>
+    <p class="muted">O plano grátis do Render pode apagar o disco. Exporte o backup com frequência e guarde o arquivo.</p>
+    <div class="row"><button id="btnBackup">⬇️ Exportar backup (JSON)</button>
+    <input id="inpBackup" type="file" accept="application/json">
+    <button id="btnRestore">⬆️ Restaurar backup</button></div>
+    <p id="msgBackup" class="muted"></p>
+    <h3>Perfis (<span id="contPerfis"></span>/10)</h3><ul id="listaPerfis"></ul>
+    <h3>Histórico</h3><ul id="listaMemoria"></ul>
+    <h3>Registro de acessos</h3><ul id="listaAcessos"></ul>
+  </section>
+</main>
+<script src="app.js"></script>
+</body></html>
